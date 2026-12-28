@@ -1,0 +1,7 @@
+<CodeBlock language="gitignore" editable>
+__pycache__/
+*.pyc
+.venv/
+.env
+.vscode/
+</CodeBlock>
