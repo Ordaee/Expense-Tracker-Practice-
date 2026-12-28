@@ -1,4 +1,4 @@
-
+import chart from 'chart.js/auto';
 // ==========================================
 // 1. SELECT HTML ELEMENTS
 // ==========================================
@@ -7,9 +7,11 @@ const addButton = document.getElementById("add-btn");
 const modal = document.getElementById("transaction-modal");
 const closeButton = document.getElementById("close-modal");
 const form = document.getElementById("transaction-form");
+const dateInput = document.getElementById("transaction-date");
 
 const transactionList = document.getElementById("transaction-list");
 const categoryFilter = document.getElementById("category-filter");
+const monthFilter = document.getElementById("month-filter");
 
 const balanceElement = document.getElementById("total-balance");
 const incomeElement = document.getElementById("total-income");
@@ -17,6 +19,7 @@ const expenseElement = document.getElementById("total-expenses");
 
 const modalTitle = document.getElementById("modal-title");
 const saveButton = document.getElementById("save-button");
+
 
 
 // ==========================================
@@ -136,9 +139,7 @@ function saveTransactions() {
 
     localStorage.setItem(
 
-        "expenseTrackerTransactions",
         STORAGE_KEY,
-
         JSON.stringify(transactions)
 
     );
@@ -227,12 +228,40 @@ function renderTransactions() {
 
     // Filter transactions
 
-    const filteredTransactions = transactions.filter(function(transaction) {
+    const selectedMonth = monthFilter.value;
 
-        return selectedCategory === "all" ||
-               transaction.category === selectedCategory;
+const filteredTransactions = transactions.filter(transaction => {
 
-    });
+    // Extract the date components.
+    const parts = transaction.date.split(" ");
+
+    // Convert month names into month numbers.
+    const monthNames = [
+        "Jan", "Feb", "Mar", "Apr",
+        "May", "Jun", "Jul", "Aug",
+        "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    const monthNumber = monthNames.indexOf(parts[1]) + 1;
+
+    // Create a month format like 2026-12.
+    const transactionMonth =
+        `${parts[2]}-${String(monthNumber).padStart(2, "0")}`;
+
+    // Check category.
+    const matchesCategory =
+        selectedCategory === "all" ||
+        transaction.category === selectedCategory;
+
+    // Check month.
+    const matchesMonth =
+        selectedMonth === "all" ||
+        transactionMonth === selectedMonth;
+
+    // Both conditions must be true.
+    return matchesCategory && matchesMonth;
+
+});
 
     // Show message if no transactions exist
 
@@ -318,7 +347,7 @@ function renderTransactions() {
 function openModal() {
 
     form.reset();
-
+    dateInput.value = new Date().toISOString().split("T")[0];
     editingId = null;
 
     modalTitle.textContent = "Add Transaction";
@@ -374,6 +403,8 @@ form.addEventListener("submit", function(event) {
 
     const type = document.getElementById("transaction-type").value;
 
+    const date = dateInput.value;
+
 
     if (!name || !Number.isFinite(amount) || amount <= 0) {
 
@@ -403,6 +434,13 @@ form.addEventListener("submit", function(event) {
             transaction.category = category;
             transaction.type = type;
 
+            transaction.date = new Date(date + "T00:00:00")
+        .toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+
         }
 
     } else {
@@ -417,12 +455,11 @@ form.addEventListener("submit", function(event) {
             category: category,
             type: type,
 
-            date: new Date().toLocaleDateString("en-IN", {
-
+            date: new Date(date + "T00:00:00")
+            .toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",
                 year: "numeric"
-
             })
 
         };
@@ -436,6 +473,10 @@ form.addEventListener("submit", function(event) {
     //Save updated transaction Data
 
     saveTransactions();
+
+    //Update month dropdown
+
+    populateMonthFilter();
 
     // Refresh the application
 
@@ -488,6 +529,8 @@ transactionList.addEventListener("click", function(event) {
 
     if (action === "edit") {
 
+        
+
         const transaction = transactions.find(function(item) {
 
             return item.id === id;
@@ -509,6 +552,17 @@ transactionList.addEventListener("click", function(event) {
 
         document.getElementById("transaction-type").value =
             transaction.type;
+
+            const dateParts = transaction.date.split(" ");
+
+const dateObject = new Date(
+    `${dateParts[1]} ${dateParts[0]}, ${dateParts[2]}`
+);
+
+dateInput.value =
+    dateObject.getFullYear() + "-" +
+    String(dateObject.getMonth() + 1).padStart(2, "0") + "-" +
+    String(dateObject.getDate()).padStart(2, "0");
 
         modalTitle.textContent = "Edit Transaction";
 
@@ -533,14 +587,87 @@ transactionList.addEventListener("click", function(event) {
 
 
 // ==========================================
-// 9. CATEGORY FILTER
+// 9. CATEGORY AND MONTH FILTERS
 // ==========================================
 
-categoryFilter.addEventListener("change", function() {
+function populateMonthFilter() {
 
-    renderTransactions();
+    // Get unique months from all transactions.
 
-});
+    const months = [...new Set(
+        transactions.map(transaction => {
+            const parts = transaction.date.split(" ");
+
+            const monthNames = [
+                "Jan", "Feb", "Mar", "Apr",
+                "May", "Jun", "Jul", "Aug",
+                "Sep", "Oct", "Nov", "Dec"
+            ];
+
+            const monthNumber = monthNames.indexOf(parts[1]) + 1;
+
+            return `${parts[2]}-${String(monthNumber).padStart(2, "0")}`;
+        })
+    )];
+
+    // Sort months from newest to oldest.
+
+    months.sort().reverse();
+
+    // Keep track of the currently selected month.
+
+    const selectedMonth = monthFilter.value;
+
+    // Clear old dropdown options.
+
+    monthFilter.replaceChildren();
+
+    // Add All Months option.
+
+    const allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "All Months";
+
+    monthFilter.appendChild(allOption);
+
+    // Add available months.
+
+    months.forEach(month => {
+
+        const option = document.createElement("option");
+
+        option.value = month;
+
+        const [year, monthNumber] = month.split("-");
+
+        const date = new Date(
+            Number(year),
+            Number(monthNumber) - 1
+        );
+
+        option.textContent = date.toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric"
+        });
+
+        monthFilter.appendChild(option);
+
+    });
+
+    // Restore the selected month if it still exists.
+
+    if (months.includes(selectedMonth)) {
+        monthFilter.value = selectedMonth;
+    } else {
+        monthFilter.value = "all";
+    }
+}
+
+
+// Update the table whenever a filter changes.
+
+categoryFilter.addEventListener("change", renderTransactions);
+monthFilter.addEventListener("change", renderTransactions);
 
 
 // ==========================================
@@ -548,6 +675,8 @@ categoryFilter.addEventListener("change", function() {
 // ==========================================
 
 saveTransactions();
+
+populateMonthFilter();
 
 updateDashboard();
 
