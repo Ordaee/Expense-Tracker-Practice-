@@ -1,4 +1,4 @@
-import chart from 'chart.js/auto';
+
 // ==========================================
 // 1. SELECT HTML ELEMENTS
 // ==========================================
@@ -20,7 +20,12 @@ const expenseElement = document.getElementById("total-expenses");
 const modalTitle = document.getElementById("modal-title");
 const saveButton = document.getElementById("save-button");
 
+const categoryChartCanvas = document.getElementById("category-chart");
+const monthlyChartCanvas = document.getElementById("monthly-chart");
+const comparisonChartCanvas =
+    document.getElementById("comparison-chart");
 
+const exportButton = document.getElementById("export-btn");
 
 // ==========================================
 
@@ -216,52 +221,47 @@ function updateDashboard() {
 // 5. DISPLAY TRANSACTIONS
 // ==========================================
 
+function getFilteredTransactions() {
+
+    const selectedCategory = categoryFilter.value;
+    const selectedMonth = monthFilter.value;
+
+    return transactions.filter(transaction => {
+
+        const parts = transaction.date.split(" ");
+
+        const monthNames = [
+            "Jan", "Feb", "Mar", "Apr",
+            "May", "Jun", "Jul", "Aug",
+            "Sep", "Oct", "Nov", "Dec"
+        ];
+
+        const monthNumber = monthNames.indexOf(parts[1]) + 1;
+
+        const transactionMonth =
+            `${parts[2]}-${String(monthNumber).padStart(2, "0")}`;
+
+        const matchesCategory =
+            selectedCategory === "all" ||
+            transaction.category === selectedCategory;
+
+        const matchesMonth =
+            selectedMonth === "all" ||
+            transactionMonth === selectedMonth;
+
+        return matchesCategory && matchesMonth;
+
+    });
+
+}
+
 function renderTransactions() {
 
     // Clear existing table rows
 
     transactionList.replaceChildren();
 
-    // Get selected category
-
-    const selectedCategory = categoryFilter.value;
-
-    // Filter transactions
-
-    const selectedMonth = monthFilter.value;
-
-const filteredTransactions = transactions.filter(transaction => {
-
-    // Extract the date components.
-    const parts = transaction.date.split(" ");
-
-    // Convert month names into month numbers.
-    const monthNames = [
-        "Jan", "Feb", "Mar", "Apr",
-        "May", "Jun", "Jul", "Aug",
-        "Sep", "Oct", "Nov", "Dec"
-    ];
-
-    const monthNumber = monthNames.indexOf(parts[1]) + 1;
-
-    // Create a month format like 2026-12.
-    const transactionMonth =
-        `${parts[2]}-${String(monthNumber).padStart(2, "0")}`;
-
-    // Check category.
-    const matchesCategory =
-        selectedCategory === "all" ||
-        transaction.category === selectedCategory;
-
-    // Check month.
-    const matchesMonth =
-        selectedMonth === "all" ||
-        transactionMonth === selectedMonth;
-
-    // Both conditions must be true.
-    return matchesCategory && matchesMonth;
-
-});
+   const filteredTransactions = getFilteredTransactions();
 
     // Show message if no transactions exist
 
@@ -484,6 +484,10 @@ form.addEventListener("submit", function(event) {
 
     renderTransactions();
 
+    updateCategoryChart();
+
+    updateMonthlyChart();
+
     closeModal();
 
 });
@@ -583,6 +587,9 @@ dateInput.value =
 
     renderTransactions();
 
+    updateCategoryChart();
+
+    updateMonthlyChart();
 });
 
 
@@ -666,9 +673,291 @@ function populateMonthFilter() {
 
 // Update the table whenever a filter changes.
 
-categoryFilter.addEventListener("change", renderTransactions);
-monthFilter.addEventListener("change", renderTransactions);
+function updateFilteredView() {
 
+    renderTransactions();
+
+    updateCategoryChart();
+
+    updateMonthlyChart();
+
+    updateComparisonChart();
+
+}
+
+categoryFilter.addEventListener("change", updateFilteredView);
+monthFilter.addEventListener("change", updateFilteredView);
+// ==========================================
+// 13. EXPENSE CATEGORY CHART
+// ==========================================
+
+let categoryChart;
+
+function updateCategoryChart() {
+    
+
+    // Store total expenses for each category.
+    const categoryTotals = {};
+
+    getFilteredTransactions().forEach(transaction => {
+
+        if (transaction.type === "expense") {
+
+            const category = transaction.category;
+            const amount = Number(transaction.amount);
+
+            if (!categoryTotals[category]) {
+                categoryTotals[category] = 0;
+            }
+
+            categoryTotals[category] += amount;
+        }
+
+    });
+    // Extract category names and their totals.
+    const labels = Object.keys(categoryTotals);
+    const values = Object.values(categoryTotals);
+
+    // Remove the previous chart before creating a new one.
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+
+    // Create the doughnut chart.
+    categoryChart = new Chart(categoryChartCanvas, {
+        type: "doughnut",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: "Expenses",
+                data: values,
+                borderWidth: 2
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#ffffff"
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ": " +
+                                formatCurrency(context.raw);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+}
+
+let monthlyChart;
+
+function updateMonthlyChart() {
+    const monthlyTotals = {};
+
+    getFilteredTransactions().forEach(transaction => {
+        if (transaction.type === "expense") {
+            const parts = transaction.date.split(" ");
+            const month = parts[1];
+            const year = parts[2];
+            const monthYear = `${month} ${year}`;
+
+            monthlyTotals[monthYear] =
+                (monthlyTotals[monthYear] || 0) +
+                Number(transaction.amount);
+        }
+    });
+
+    const labels = Object.keys(monthlyTotals);
+    const values = Object.values(monthlyTotals);
+
+    const ctx = monthlyChartCanvas.getContext("2d");
+
+    if (monthlyChart) {
+        monthlyChart.destroy();
+    }
+
+    monthlyChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Monthly Expenses",
+                data: values,
+                backgroundColor: "#6366f1",
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+let comparisonChart;
+
+function updateComparisonChart() {
+
+    let totalIncome = 0;
+    let totalExpenses = 0;
+
+    // Calculate income and expenses.
+
+    transactions.forEach(transaction => {
+
+        if (transaction.type === "income") {
+
+            totalIncome += Number(transaction.amount);
+
+        } else if (transaction.type === "expense") {
+
+            totalExpenses += Number(transaction.amount);
+
+        }
+
+    });
+
+    // Remove the previous chart.
+
+    if (comparisonChart) {
+        comparisonChart.destroy();
+    }
+
+    // Create the comparison chart.
+
+    comparisonChart = new Chart(comparisonChartCanvas, {
+
+        type: "bar",
+
+        data: {
+
+            labels: ["Income", "Expenses"],
+
+            datasets: [{
+
+                label: "Amount",
+
+                data: [totalIncome, totalExpenses],
+
+                backgroundColor: [
+                    "#22c55e",
+                    "#ef4444"
+                ],
+
+                borderRadius: 6
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: false
+                }
+
+            },
+
+            scales: {
+
+                y: {
+                    beginAtZero: true
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+function exportTransactions() {
+
+    // CSV column headings
+    const headers = [
+        "Name",
+        "Amount",
+        "Category",
+        "Type",
+        "Date"
+    ];
+
+    // Convert transactions into CSV rows
+    const rows = getFilteredTransactions().map(transaction => {
+
+        return [
+            transaction.name,
+            transaction.amount,
+            transaction.category,
+            transaction.type,
+            transaction.date
+        ];
+
+    });
+
+    // Combine headings and rows
+    const csvContent = [headers, ...rows]
+        .map(row =>
+            row.map(value =>
+                `"${String(value).replace(/"/g, '""')}"`
+            ).join(",")
+        )
+        .join("\n");
+
+    // Create downloadable file
+    const blob = new Blob(
+        [csvContent],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "expense-tracker-transactions.csv";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+}
+exportButton.addEventListener("click", exportTransactions);
 
 // ==========================================
 // 10. INITIALIZE APPLICATION
@@ -682,4 +971,12 @@ updateDashboard();
 
 renderTransactions();
 
+updateCategoryChart();
+
+updateMonthlyChart();
+
+updateComparisonChart();
+
 console.log("Expense Tracker initialized successfully!");
+
+

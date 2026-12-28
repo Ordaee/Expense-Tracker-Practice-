@@ -458,3 +458,46 @@ td {
     }
 }
 
+.transaction-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+#export-btn {
+    background: #6366f1;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+#export-btn:hover {
+    background: #4f46e5;
+}
+
+#search-input {
+    width: 100%;
+    max-width: 350px;
+    padding: 12px 15px;
+    background: #1e293b;
+    color: white;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 20px;
+}
+
+#search-input:focus {
+    border-color: #6366f1;
+}
+
+#search-input::placeholder {
+    color: #94a3b8;
+}
+

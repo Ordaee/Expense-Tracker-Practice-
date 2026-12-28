@@ -10,8 +10,10 @@
 
     <!-- Connecting CSS -->
     <link rel="stylesheet" href="../css/style.css">
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
 
 </head>
+
 
 <body>
 
@@ -44,25 +46,19 @@
                     <h1>Dashboard</h1>
                     <p>Welcome back! Here's your financial overview.</p>
                     <br>
-                    <section class="charts-section">
-
-    <div class="chart-card">
-        <h3>Expense by Category</h3>
-        <canvas id="category-chart"></canvas>
-    </div>
-
-    <div class="chart-card">
-        <h3>Monthly Income vs Expenses</h3>
-        <canvas id="monthly-chart"></canvas>
-    </div>
-
-</section>
+                    
                 </div>
 
                 <button class="add-button" id="add-btn">
                     + Add Transaction
                 </button>
             </header>
+
+                <input
+    type="text"
+    id="search-input"
+    placeholder="Search transactions..."
+>
 
 
             <!-- SUMMARY CARDS -->
@@ -82,11 +78,33 @@
 
                 <div class="card">
                     <p>Total Expenses</p>
-                    <h2 class="expense" id="total-expense">₹14,750</h2>
+                    <h2 class="expense" id="total-expenses">₹14,750</h2>
                     <span>This month</span>
                 </div>
 
             </section>
+
+            <section class="charts-section">
+
+    <div class="chart-card">
+        <h3>Expense by Category</h3>
+        <canvas id="category-chart"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>Monthly Income vs Expenses</h3>
+        <canvas id="monthly-chart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                <h3>Income vs Expenses</h3>
+
+            <div class="chart-container">
+                <canvas id="comparison-chart"></canvas>
+            </div>
+        </div>
+
+        </section>
 
 
             <!-- LOWER DASHBOARD -->
@@ -96,7 +114,15 @@
                 
                 <div class="panel transactions">
 
+                    <div class="transaction-header">
+
                     <h2>Recent Transactions</h2>
+
+                    <button id="export-btn">
+                        Export CSV
+                    </button>
+
+                    </div>
 
                     <!-- CATEGORY FILTER -->
                     <select class="filter-select" id="category-filter" >
