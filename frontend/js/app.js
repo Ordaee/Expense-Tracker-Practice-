@@ -26,6 +26,11 @@ const comparisonChartCanvas =
     document.getElementById("comparison-chart");
 
 const exportButton = document.getElementById("export-btn");
+const searchInput = document.getElementById("search-input")
+
+const previousPageButton = document.getElementById("previous-page");
+const nextPageButton = document.getElementById("next-page");
+const pageInfo = document.getElementById("page-info");;    
 
 // ==========================================
 
@@ -94,6 +99,18 @@ const defaultTransactions = [
 // LOAD SAVED TRANSACTIONS
 // ==========================================
 
+function updatePagination() {
+
+    // Display current page and total pages
+    pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+
+    // Disable Previous button on first page
+    previousPageButton.disabled = currentPage === 1;
+
+    // Disable Next button on last page
+    nextPageButton.disabled = currentPage === totalPages;
+}
+
 function loadTransactions() {
 
     const savedData = localStorage.getItem(STORAGE_KEY);
@@ -134,6 +151,9 @@ function loadTransactions() {
 // Our application loads saved data when it starts.
 
 let transactions = loadTransactions();
+let currentPage = 1;
+const transactionsPerPage = 5;
+let totalPages = 1;
 
 
 // ==========================================
@@ -225,6 +245,7 @@ function getFilteredTransactions() {
 
     const selectedCategory = categoryFilter.value;
     const selectedMonth = monthFilter.value;
+    const searchTerm = searchInput.value.toLowerCase().trim();
 
     return transactions.filter(transaction => {
 
@@ -249,7 +270,10 @@ function getFilteredTransactions() {
             selectedMonth === "all" ||
             transactionMonth === selectedMonth;
 
-        return matchesCategory && matchesMonth;
+        const matchesSearch =
+    transaction.name.toLowerCase().includes(searchTerm);
+
+return matchesCategory && matchesMonth && matchesSearch;
 
     });
 
@@ -262,6 +286,29 @@ function renderTransactions() {
     transactionList.replaceChildren();
 
    const filteredTransactions = getFilteredTransactions();
+
+   // Calculate total number of pages
+totalPages = Math.ceil(
+    filteredTransactions.length / transactionsPerPage
+);
+
+// Make sure current page is valid
+if (currentPage > totalPages) {
+    currentPage = totalPages;
+}
+
+if (currentPage < 1) {
+    currentPage = 1;
+}
+
+// Calculate which transactions to display
+const startIndex = (currentPage - 1) * transactionsPerPage;
+const endIndex = startIndex + transactionsPerPage;
+
+const paginatedTransactions = filteredTransactions.slice(
+    startIndex,
+    endIndex
+);
 
     // Show message if no transactions exist
 
@@ -282,7 +329,7 @@ function renderTransactions() {
 
     // Create a table row for every transaction
 
-    filteredTransactions.forEach(function(transaction) {
+    paginatedTransactions.forEach(function(transaction) {
 
         const row = document.createElement("tr");
 
@@ -338,6 +385,8 @@ function renderTransactions() {
     });
 
 }
+
+updatePagination();
 
 
 // ==========================================
@@ -687,6 +736,7 @@ function updateFilteredView() {
 
 categoryFilter.addEventListener("change", updateFilteredView);
 monthFilter.addEventListener("change", updateFilteredView);
+searchInput.addEventListener("input", updateFilteredView);
 // ==========================================
 // 13. EXPENSE CATEGORY CHART
 // ==========================================
@@ -698,68 +748,6 @@ function updateCategoryChart() {
 
     // Store total expenses for each category.
     const categoryTotals = {};
-
-    getFilteredTransactions().forEach(transaction => {
-
-        if (transaction.type === "expense") {
-
-            const category = transaction.category;
-            const amount = Number(transaction.amount);
-
-            if (!categoryTotals[category]) {
-                categoryTotals[category] = 0;
-            }
-
-            categoryTotals[category] += amount;
-        }
-
-    });
-    // Extract category names and their totals.
-    const labels = Object.keys(categoryTotals);
-    const values = Object.values(categoryTotals);
-
-    // Remove the previous chart before creating a new one.
-    if (categoryChart) {
-        categoryChart.destroy();
-    }
-
-    // Create the doughnut chart.
-    categoryChart = new Chart(categoryChartCanvas, {
-        type: "doughnut",
-
-        data: {
-            labels: labels,
-
-            datasets: [{
-                label: "Expenses",
-                data: values,
-                borderWidth: 2
-            }]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-
-            plugins: {
-                legend: {
-                    position: "bottom",
-                    labels: {
-                        color: "#ffffff"
-                    }
-                },
-
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return context.label + ": " +
-                                formatCurrency(context.raw);
-                        }
-                    }
-                }
-            }
-        }
-    });
 
 }
 
