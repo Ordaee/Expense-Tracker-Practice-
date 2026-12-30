@@ -395,6 +395,15 @@ td {
     margin-bottom: 15px;
 }
 
+#sort-filter {
+    background-color: #101827;
+    color: white;
+    border: 1px solid #34445c;
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
 
 /* =================================
    CATEGORY AND MONTH FILTERS

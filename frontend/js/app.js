@@ -32,6 +32,7 @@ const previousPageButton = document.getElementById("previous-page");
 const nextPageButton = document.getElementById("next-page");
 const pageInfo = document.getElementById("page-info");;    
 
+const sortFilter = document.getElementById("sort-filter");
 // ==========================================
 
 // ==========================================
@@ -247,7 +248,7 @@ function getFilteredTransactions() {
     const selectedMonth = monthFilter.value;
     const searchTerm = searchInput.value.toLowerCase().trim();
 
-    return transactions.filter(transaction => {
+    const filteredTransactions=transactions.filter(transaction => {
 
         const parts = transaction.date.split(" ");
 
@@ -276,6 +277,43 @@ function getFilteredTransactions() {
 return matchesCategory && matchesMonth && matchesSearch;
 
     });
+
+    // Sort the filtered transactions
+switch (sortFilter.value) {
+
+    case "newest":
+        filteredTransactions.sort((a, b) =>
+            new Date(b.date) - new Date(a.date)
+        );
+        break;
+
+    case "oldest":
+        filteredTransactions.sort((a, b) =>
+            new Date(a.date) - new Date(b.date)
+        );
+        break;
+
+    case "highest":
+        filteredTransactions.sort((a, b) =>
+            Number(b.amount) - Number(a.amount)
+        );
+        break;
+
+    case "lowest":
+        filteredTransactions.sort((a, b) =>
+            Number(a.amount) - Number(b.amount)
+        );
+        break;
+
+    case "name":
+        filteredTransactions.sort((a, b) =>
+            a.name.localeCompare(b.name)
+        );
+        break;
+
+}
+
+return filteredTransactions;
 
 }
 
@@ -762,6 +800,7 @@ function updateFilteredView() {
 categoryFilter.addEventListener("change", updateFilteredView);
 monthFilter.addEventListener("change", updateFilteredView);
 searchInput.addEventListener("input", updateFilteredView);
+sortFilter.addEventListener("change", updateFilteredView);
 // ==========================================
 // 13. EXPENSE CATEGORY CHART
 // ==========================================
@@ -769,10 +808,71 @@ searchInput.addEventListener("input", updateFilteredView);
 let categoryChart;
 
 function updateCategoryChart() {
-    
 
-    // Store total expenses for each category.
+    // Store total expenses for each category
     const categoryTotals = {};
+
+    // Get filtered transactions
+    const filteredTransactions = getFilteredTransactions();
+
+    // Calculate expenses category-wise
+    filteredTransactions.forEach(transaction => {
+
+        if (transaction.type === "expense") {
+
+            categoryTotals[transaction.category] =
+                (categoryTotals[transaction.category] || 0) +
+                Number(transaction.amount);
+
+        }
+
+    });
+
+    // Prepare chart data
+    const labels = Object.keys(categoryTotals);
+    const values = Object.values(categoryTotals);
+
+    // Remove previous chart
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+
+    // Create doughnut chart
+    categoryChart = new Chart(categoryChartCanvas, {
+
+        type: "doughnut",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                data: values,
+
+                backgroundColor: [
+                    "#6366f1",
+                    "#22c55e",
+                    "#f59e0b",
+                    "#ef4444",
+                    "#06b6d4",
+                    "#a855f7"
+                ],
+
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+
+    });
 
 }
 
