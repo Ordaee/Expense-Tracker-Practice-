@@ -33,6 +33,27 @@ const nextPageButton = document.getElementById("next-page");
 const pageInfo = document.getElementById("page-info");;    
 
 const sortFilter = document.getElementById("sort-filter");
+
+const insightTotal = document.getElementById("insight-total");
+
+// Monthly Budget Elements
+
+const monthlyBudgetInput = document.getElementById("monthly-budget");
+const saveBudgetButton = document.getElementById("save-budget-btn");
+
+const budgetTotal = document.getElementById("budget-total");
+const budgetSpent = document.getElementById("budget-spent");
+const budgetRemaining = document.getElementById("budget-remaining");
+
+const budgetProgressBar = document.getElementById("budget-progress-bar");
+const budgetMessage = document.getElementById("budget-message");
+
+const insightAverage = document.getElementById("insight-average");
+const insightLargest = document.getElementById("insight-largest");
+
+
+
+
 // ==========================================
 
 // ==========================================
@@ -100,6 +121,111 @@ const defaultTransactions = [
 // LOAD SAVED TRANSACTIONS
 // ==========================================
 
+function updateInsights() {
+
+    // Get transactions after applying filters
+    const filteredTransactions = getFilteredTransactions();
+
+    console.log("Filtered transactions:", filteredTransactions);
+console.log("All transactions:", transactions);
+
+    // Get only expense transactions
+    const expenses = filteredTransactions.filter(
+        transaction => transaction.type === "expense"
+    );
+
+    // Calculate total transactions
+    insightTotal.textContent = filteredTransactions.length;
+
+    // Calculate total expense amount
+    const totalExpense = expenses.reduce(
+        (sum, transaction) => sum + Number(transaction.amount),
+        0
+    );
+
+    // Calculate average expense
+    const averageExpense = expenses.length > 0
+        ? totalExpense / expenses.length
+        : 0;
+
+    // Find largest expense
+    const largestExpense = expenses.length > 0
+        ? Math.max(...expenses.map(transaction => Number(transaction.amount)))
+        : 0;
+
+    // Display results
+    insightAverage.textContent =
+        "₹" + averageExpense.toFixed(2);
+
+    insightLargest.textContent =
+        "₹" + largestExpense.toFixed(2);
+
+}
+
+function updateBudget() {
+
+    // Get the current month and year
+    const currentDate = new Date();
+
+    const currentMonth = currentDate.getMonth();
+    const currentYear = currentDate.getFullYear();
+
+    // Get expenses from the current month
+    const monthlyExpenses = transactions.filter(transaction => {
+
+        const transactionDate = new Date(transaction.date);
+
+        return (
+            transaction.type === "expense" &&
+            transactionDate.getMonth() === currentMonth &&
+            transactionDate.getFullYear() === currentYear
+        );
+
+    });
+
+    // Calculate total spending
+    const totalSpent = monthlyExpenses.reduce(
+        (sum, transaction) => sum + Number(transaction.amount),
+        0
+    );
+
+    // Calculate remaining budget
+    const remaining = monthlyBudget - totalSpent;
+
+    // Update HTML values
+    budgetTotal.textContent = "₹" + monthlyBudget.toFixed(2);
+
+    budgetSpent.textContent = "₹" + totalSpent.toFixed(2);
+
+    budgetRemaining.textContent = "₹" + remaining.toFixed(2);
+
+    // Calculate progress percentage
+    let percentage = 0;
+
+    if (monthlyBudget > 0) {
+        percentage = (totalSpent / monthlyBudget) * 100;
+    }
+
+    // Update progress bar
+    budgetProgressBar.style.width = Math.min(percentage, 100) + "%";
+
+    // Update message
+    if (monthlyBudget <= 0) {
+
+        budgetMessage.textContent = "Set a budget to start tracking.";
+
+    } else if (totalSpent > monthlyBudget) {
+
+        budgetMessage.textContent = "You have exceeded your monthly budget!";
+
+    } else {
+
+        budgetMessage.textContent = "You are within your monthly budget.";
+
+    }
+
+}
+
 function updatePagination() {
 
     // Display current page and total pages
@@ -153,6 +279,7 @@ function loadTransactions() {
 
 let transactions = loadTransactions();
 let currentPage = 1;
+let monthlyBudget = Number(localStorage.getItem("monthlyBudget")) || 0;
 const transactionsPerPage = 5;
 let totalPages = 1;
 
@@ -597,6 +724,10 @@ form.addEventListener("submit", function(event) {
 
     updateMonthlyChart();
 
+    updateComparisonChart();
+    
+    updateInsights();
+
     closeModal();
 
 });
@@ -699,6 +830,10 @@ dateInput.value =
     updateCategoryChart();
 
     updateMonthlyChart();
+
+    updateComparisonChart();
+
+    updateInsights();
 });
 
 
@@ -794,6 +929,8 @@ function updateFilteredView() {
     updateMonthlyChart();
 
     updateComparisonChart();
+
+    updateInsights();
 
 }
 
@@ -1072,6 +1209,21 @@ function exportTransactions() {
 }
 exportButton.addEventListener("click", exportTransactions);
 
+saveBudgetButton.addEventListener("click", function () {
+
+    monthlyBudget = Number(monthlyBudgetInput.value);
+
+    if (!monthlyBudgetInput.value || monthlyBudget <= 0) {
+        alert("Please enter a valid budget.");
+        return;
+    }
+
+    localStorage.setItem("monthlyBudget", monthlyBudget);
+
+    updateBudget();
+
+});
+
 // ==========================================
 // 10. INITIALIZE APPLICATION
 // ==========================================
@@ -1086,10 +1238,18 @@ renderTransactions();
 
 updateCategoryChart();
 
+monthlyBudgetInput.value = monthlyBudget;
+
+updateBudget();
+
 updateMonthlyChart();
 
 updateComparisonChart();
 
+updateInsights();
+
 console.log("Expense Tracker initialized successfully!");
+
+console.log("APP.JS IS LOADING");
 
 

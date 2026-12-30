@@ -537,3 +537,112 @@ td {
     font-size: 14px;
 }
 
+.insights-section {
+    margin-top: 25px;
+}
+
+.insights-section h2 {
+    color: white;
+    margin-bottom: 15px;
+}
+
+.insights-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.insight-card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.insight-card h3 {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.insight-card p {
+    color: white;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    .insights-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Monthly Budget Section */
+
+.budget-section {
+    margin-top: 30px;
+}
+
+.budget-container {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    flex-wrap: wrap;
+}
+
+.budget-input {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.budget-input input {
+    padding: 10px;
+    border-radius: 6px;
+    border: none;
+    background: #334155;
+    color: white;
+}
+
+.budget-input button {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #3b82f6;
+    color: white;
+    cursor: pointer;
+}
+
+.budget-details {
+    flex: 1;
+    min-width: 250px;
+}
+
+.budget-details p {
+    margin-bottom: 12px;
+}
+
+.budget-progress {
+    width: 100%;
+    height: 12px;
+    background: #334155;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 15px;
+}
+
+.budget-progress-bar {
+    width: 0%;
+    height: 100%;
+    background: #22c55e;
+    transition: width 0.3s ease;
+}
+
+#budget-message {
+    margin-top: 12px;
+    font-size: 14px;
+}
+
