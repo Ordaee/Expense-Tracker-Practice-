@@ -710,6 +710,10 @@ form.addEventListener("submit", function(event) {
 
     saveTransactions();
 
+    //update budget
+
+    updateBudget();
+
     //Update month dropdown
 
     populateMonthFilter();
@@ -727,6 +731,8 @@ form.addEventListener("submit", function(event) {
     updateComparisonChart();
     
     updateInsights();
+
+    updateBudget();
 
     closeModal();
 
@@ -821,6 +827,7 @@ dateInput.value =
     //Save updated transaction data 
     saveTransactions();
 
+    updateBudget();
     // Refresh after deletion
 
     updateDashboard();
@@ -834,6 +841,8 @@ dateInput.value =
     updateComparisonChart();
 
     updateInsights();
+
+    
 });
 
 
@@ -931,6 +940,8 @@ function updateFilteredView() {
     updateComparisonChart();
 
     updateInsights();
+
+    updateBudget();
 
 }
 
@@ -1247,6 +1258,8 @@ updateMonthlyChart();
 updateComparisonChart();
 
 updateInsights();
+
+updateBudget();
 
 console.log("Expense Tracker initialized successfully!");
 
