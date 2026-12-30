@@ -288,8 +288,9 @@ function renderTransactions() {
    const filteredTransactions = getFilteredTransactions();
 
    // Calculate total number of pages
-totalPages = Math.ceil(
-    filteredTransactions.length / transactionsPerPage
+totalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / transactionsPerPage)
 );
 
 // Make sure current page is valid
@@ -384,9 +385,11 @@ const paginatedTransactions = filteredTransactions.slice(
 
     });
 
+    updatePagination();
+
 }
 
-updatePagination();
+
 
 
 // ==========================================
@@ -437,6 +440,25 @@ modal.addEventListener("click", function(event) {
 // ==========================================
 // 7. ADD OR EDIT TRANSACTION
 // ==========================================
+
+previousPageButton.addEventListener("click", function () {
+
+    if (currentPage > 1) {
+        currentPage--;
+        renderTransactions();
+    }
+
+});
+
+
+nextPageButton.addEventListener("click", function () {
+
+    if (currentPage < totalPages) {
+        currentPage++;
+        renderTransactions();
+    }
+
+});
 
 form.addEventListener("submit", function(event) {
 
@@ -723,6 +745,9 @@ function populateMonthFilter() {
 // Update the table whenever a filter changes.
 
 function updateFilteredView() {
+
+    // Always return to page 1 when filters change
+    currentPage = 1;
 
     renderTransactions();
 
