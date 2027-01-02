@@ -39,6 +39,7 @@ const insightTotal = document.getElementById("insight-total");
 // Monthly Budget Elements
 
 const monthlyBudgetInput = document.getElementById("monthly-budget");
+const budgetMonthInput = document.getElementById("budget-month");
 const saveBudgetButton = document.getElementById("save-budget-btn");
 
 const budgetTotal = document.getElementById("budget-total");
@@ -164,37 +165,35 @@ console.log("All transactions:", transactions);
 
 function updateBudget() {
 
-    const monthKey = getCurrentMonthKey();
+    // Get the month selected by the user
+    const monthKey = budgetMonthInput.value;
 
-monthlyBudget = Number(monthlyBudgets[monthKey]) || 0;
+    // Get the budget saved for that month
+    monthlyBudget = Number(monthlyBudgets[monthKey]) || 0;
 
-monthlyBudgetInput.value = monthlyBudget;
+    // Show the saved budget in the input
+    monthlyBudgetInput.value = monthlyBudget;
 
-    // Get the current month and year
-    const currentDate = new Date();
-
-    const currentMonth = currentDate.getMonth();
-    const currentYear = currentDate.getFullYear();
-
-    // Get expenses from the current month
+    // Calculate spending for the selected month
     const monthlyExpenses = transactions.filter(transaction => {
 
         const parts = transaction.date.split(" ");
 
-const monthNames = [
-    "Jan", "Feb", "Mar", "Apr",
-    "May", "Jun", "Jul", "Aug",
-    "Sep", "Oct", "Nov", "Dec"
-];
+        const monthNames = [
+            "Jan", "Feb", "Mar", "Apr",
+            "May", "Jun", "Jul", "Aug",
+            "Sep", "Oct", "Nov", "Dec"
+        ];
 
-const transactionMonth = monthNames.indexOf(parts[1]);
-const transactionYear = Number(parts[2]);
+        const transactionMonth = monthNames.indexOf(parts[1]) + 1;
+
+        const transactionKey =
+            `${parts[2]}-${String(transactionMonth).padStart(2, "0")}`;
 
         return (
-    transaction.type === "expense" &&
-    transactionMonth === currentMonth &&
-    transactionYear === currentYear
-);
+            transaction.type === "expense" &&
+            transactionKey === monthKey
+        );
 
     });
 
@@ -207,38 +206,36 @@ const transactionYear = Number(parts[2]);
     // Calculate remaining budget
     const remaining = monthlyBudget - totalSpent;
 
-    // Update HTML values
     budgetTotal.textContent = "₹" + monthlyBudget.toFixed(2);
-
     budgetSpent.textContent = "₹" + totalSpent.toFixed(2);
-
     budgetRemaining.textContent = "₹" + remaining.toFixed(2);
 
-    // Calculate progress percentage
+    // Calculate progress
     let percentage = 0;
 
     if (monthlyBudget > 0) {
         percentage = (totalSpent / monthlyBudget) * 100;
     }
 
-    // Update progress bar
-    budgetProgressBar.style.width = Math.min(percentage, 100) + "%";
+    budgetProgressBar.style.width =
+        Math.min(percentage, 100) + "%";
 
-    // Update message
+    // Display budget status
     if (monthlyBudget <= 0) {
 
         budgetMessage.textContent = "Set a budget to start tracking.";
 
     } else if (totalSpent > monthlyBudget) {
 
-        budgetMessage.textContent = "You have exceeded your monthly budget!";
+        budgetMessage.textContent =
+            "You have exceeded your monthly budget!";
 
     } else {
 
-        budgetMessage.textContent = "You are within your monthly budget.";
+        budgetMessage.textContent =
+            "You are within your monthly budget.";
 
     }
-
 }
 
 function updatePagination() {
@@ -299,11 +296,9 @@ let monthlyBudgets = JSON.parse(
 ) || {};
 
 function getCurrentMonthKey() {
-
     const date = new Date();
 
     const year = date.getFullYear();
-
     const month = String(date.getMonth() + 1).padStart(2, "0");
 
     return `${year}-${month}`;
@@ -1267,12 +1262,14 @@ saveBudgetButton.addEventListener("click", function () {
 
     monthlyBudget = Number(monthlyBudgetInput.value);
 
+    budgetMonthInput.addEventListener("change", updateBudget);
+    
     if (!monthlyBudgetInput.value || monthlyBudget <= 0) {
         alert("Please enter a valid budget.");
         return;
     }
 
-    const monthKey = getCurrentMonthKey();
+const monthKey = budgetMonthInput.value;
 
 monthlyBudgets[monthKey] = monthlyBudget;
 
@@ -1288,6 +1285,8 @@ localStorage.setItem(
 // ==========================================
 // 10. INITIALIZE APPLICATION
 // ==========================================
+
+budgetMonthInput.value = getCurrentMonthKey();
 
 saveTransactions();
 
