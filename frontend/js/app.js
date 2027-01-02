@@ -26,11 +26,11 @@ const comparisonChartCanvas =
     document.getElementById("comparison-chart");
 
 const exportButton = document.getElementById("export-btn");
-const searchInput = document.getElementById("search-input")
+const searchInput = document.getElementById("search-input");
 
 const previousPageButton = document.getElementById("previous-page");
 const nextPageButton = document.getElementById("next-page");
-const pageInfo = document.getElementById("page-info");;    
+const pageInfo = document.getElementById("page-info");
 
 const sortFilter = document.getElementById("sort-filter");
 
@@ -164,6 +164,12 @@ console.log("All transactions:", transactions);
 
 function updateBudget() {
 
+    const monthKey = getCurrentMonthKey();
+
+monthlyBudget = Number(monthlyBudgets[monthKey]) || 0;
+
+monthlyBudgetInput.value = monthlyBudget;
+
     // Get the current month and year
     const currentDate = new Date();
 
@@ -173,13 +179,22 @@ function updateBudget() {
     // Get expenses from the current month
     const monthlyExpenses = transactions.filter(transaction => {
 
-        const transactionDate = new Date(transaction.date);
+        const parts = transaction.date.split(" ");
+
+const monthNames = [
+    "Jan", "Feb", "Mar", "Apr",
+    "May", "Jun", "Jul", "Aug",
+    "Sep", "Oct", "Nov", "Dec"
+];
+
+const transactionMonth = monthNames.indexOf(parts[1]);
+const transactionYear = Number(parts[2]);
 
         return (
-            transaction.type === "expense" &&
-            transactionDate.getMonth() === currentMonth &&
-            transactionDate.getFullYear() === currentYear
-        );
+    transaction.type === "expense" &&
+    transactionMonth === currentMonth &&
+    transactionYear === currentYear
+);
 
     });
 
@@ -279,7 +294,24 @@ function loadTransactions() {
 
 let transactions = loadTransactions();
 let currentPage = 1;
-let monthlyBudget = Number(localStorage.getItem("monthlyBudget")) || 0;
+let monthlyBudgets = JSON.parse(
+    localStorage.getItem("monthlyBudgets")
+) || {};
+
+function getCurrentMonthKey() {
+
+    const date = new Date();
+
+    const year = date.getFullYear();
+
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+
+    return `${year}-${month}`;
+}
+
+let monthlyBudget = Number(
+    monthlyBudgets[getCurrentMonthKey()]
+) || 0;
 const transactionsPerPage = 5;
 let totalPages = 1;
 
@@ -405,20 +437,36 @@ return matchesCategory && matchesMonth && matchesSearch;
 
     });
 
+    function convertToDate(dateString) {
+    const parts = dateString.split(" ");
+
+    const monthNames = [
+        "Jan", "Feb", "Mar", "Apr",
+        "May", "Jun", "Jul", "Aug",
+        "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    return new Date(
+        Number(parts[2]),
+        monthNames.indexOf(parts[1]),
+        Number(parts[0])
+    );
+}
+
     // Sort the filtered transactions
 switch (sortFilter.value) {
 
     case "newest":
-        filteredTransactions.sort((a, b) =>
-            new Date(b.date) - new Date(a.date)
-        );
-        break;
+    filteredTransactions.sort((a, b) =>
+        convertToDate(b.date) - convertToDate(a.date)
+    );
+    break;
 
     case "oldest":
-        filteredTransactions.sort((a, b) =>
-            new Date(a.date) - new Date(b.date)
-        );
-        break;
+    filteredTransactions.sort((a, b) =>
+        convertToDate(a.date) - convertToDate(b.date)
+    );
+    break;
 
     case "highest":
         filteredTransactions.sort((a, b) =>
@@ -709,11 +757,6 @@ form.addEventListener("submit", function(event) {
     //Save updated transaction Data
 
     saveTransactions();
-
-    //update budget
-
-    updateBudget();
-
     //Update month dropdown
 
     populateMonthFilter();
@@ -826,8 +869,6 @@ dateInput.value =
 
     //Save updated transaction data 
     saveTransactions();
-
-    updateBudget();
     // Refresh after deletion
 
     updateDashboard();
@@ -841,6 +882,8 @@ dateInput.value =
     updateComparisonChart();
 
     updateInsights();
+
+    updateBudget();
 
     
 });
@@ -1229,7 +1272,14 @@ saveBudgetButton.addEventListener("click", function () {
         return;
     }
 
-    localStorage.setItem("monthlyBudget", monthlyBudget);
+    const monthKey = getCurrentMonthKey();
+
+monthlyBudgets[monthKey] = monthlyBudget;
+
+localStorage.setItem(
+    "monthlyBudgets",
+    JSON.stringify(monthlyBudgets)
+);
 
     updateBudget();
 
@@ -1249,9 +1299,11 @@ renderTransactions();
 
 updateCategoryChart();
 
-monthlyBudgetInput.value = monthlyBudget;
+const currentMonthKey = getCurrentMonthKey();
 
-updateBudget();
+monthlyBudget = Number(monthlyBudgets[currentMonthKey]) || 0;
+
+monthlyBudgetInput.value = monthlyBudget;
 
 updateMonthlyChart();
 
